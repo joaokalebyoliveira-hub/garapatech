@@ -1292,15 +1292,15 @@
                     <form onsubmit="handleContactSubmit(event)">
                         <div class="form-group">
                             <label for="contactName">Nome Completo</label>
-                            <input id="contactName" type="text" placeholder="Seu nome" required>
+                            <input id="contactName" type="text" maxlength="120" autocomplete="name" placeholder="Seu nome" required>
                         </div>
                         <div class="form-group">
                             <label for="contactEmail">E-mail ou WhatsApp</label>
-                            <input id="contactEmail" type="text" placeholder="seu@email.com" required>
+                            <input id="contactEmail" type="email" maxlength="254" autocomplete="email" placeholder="seu@email.com" required>
                         </div>
                         <div class="form-group">
                             <label for="contactMsg">Mensagem</label>
-                            <textarea id="contactMsg" rows="5" placeholder="Como podemos ajudar?" required></textarea>
+                            <textarea id="contactMsg" rows="5" maxlength="2000" placeholder="Como podemos ajudar?" required></textarea>
                         </div>
                         <button type="submit" class="btn-enviar" style="width:100%;">Enviar Mensagem</button>
                     </form>

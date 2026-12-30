@@ -1,7 +1,9 @@
 const { products } = require("../lib/catalog");
 
 function validEmail(value) {
-  return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  if (typeof value !== "string") return false;
+  const email = value.trim();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 module.exports = async function createOrder(req, res) {
@@ -22,6 +24,10 @@ module.exports = async function createOrder(req, res) {
   }
   if (!customer || !validEmail(customer.email)) {
     return res.status(400).json({ error: "Informe um e-mail válido." });
+  }
+  if (customer.name !== undefined && customer.name !== null &&
+      (typeof customer.name !== "string" || customer.name.trim().length > 120)) {
+    return res.status(400).json({ error: "Nome inválido." });
   }
 
   const normalized = [];
