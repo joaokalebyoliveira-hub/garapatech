@@ -1112,13 +1112,22 @@
         <div id="cartItemsContainer" style="flex:1; overflow:auto; padding-right:4px;"></div>
 
         <div style="border-top:1px solid var(--borda); padding-top:1rem; margin-top:1rem;">
+            <div class="form-group">
+                <label for="checkoutName">Nome para o pedido</label>
+                <input id="checkoutName" type="text" maxlength="120" autocomplete="name" placeholder="Seu nome completo">
+            </div>
+            <div class="form-group">
+                <label for="checkoutEmail">E-mail para acompanhar o pedido</label>
+                <input id="checkoutEmail" type="email" maxlength="254" autocomplete="email" placeholder="seu@email.com">
+            </div>
             <div style="display:flex;justify-content:space-between;color:var(--texto-secundario);font-size:.9rem;">
                 <span>Subtotal:</span><span id="cartSubtotal">R$ 0,00</span>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:1.3rem;font-weight:900;margin: .5rem 0 1rem;">
-                <span>Total no PIX:</span><span id="cartTotal" style="color:var(--detalhe);">R$ 0,00</span>
+                <span>Total estimado:</span><span id="cartTotal" style="color:var(--detalhe);">R$ 0,00</span>
             </div>
-            <button class="btn-gold" style="width:100%;" onclick="checkout()">Finalizar Compra</button>
+            <p style="font-size:.78rem;color:var(--texto-secundario);margin-bottom:.8rem;">Nesta etapa, seu pedido será registrado. O pagamento será habilitado após a configuração segura do provedor.</p>
+            <button class="btn-gold" id="checkoutButton" style="width:100%;" onclick="checkout()">Registrar Pedido</button>
         </div>
     </div>
 
