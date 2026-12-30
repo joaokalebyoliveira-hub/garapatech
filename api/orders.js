@@ -1,11 +1,5 @@
 const { products } = require("../lib/catalog");
 
-const jsonHeaders = {
-  "Content-Type": "application/json",
-  apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-  Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`
-};
-
 function validEmail(value) {
   return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
@@ -52,38 +46,27 @@ module.exports = async function createOrder(req, res) {
 
   try {
     const baseUrl = supabaseUrl.replace(/\/$/, "");
-    const orderResponse = await fetch(`${baseUrl}/rest/v1/orders?select=id,status,total_amount`, {
+    const response = await fetch(`${baseUrl}/rest/v1/rpc/create_store_order`, {
       method: "POST",
-      headers: { ...jsonHeaders, Prefer: "return=representation" },
+      headers: {
+        "Content-Type": "application/json",
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`
+      },
       body: JSON.stringify({
-        customer_email: customer.email.trim().toLowerCase(),
-        customer_name: typeof customer.name === "string" ? customer.name.trim().slice(0, 120) : null,
-        total_amount: total,
-        status: "pending"
+        p_customer_email: customer.email.trim().toLowerCase(),
+        p_customer_name: typeof customer.name === "string" ? customer.name.trim().slice(0, 120) : null,
+        p_total_amount: total,
+        p_items: normalized
       })
     });
 
-    if (!orderResponse.ok) {
-      console.error("Supabase order insert failed:", orderResponse.status);
+    if (!response.ok) {
+      console.error("Supabase order RPC failed:", response.status);
       return res.status(502).json({ error: "Não foi possível registrar o pedido." });
     }
 
-    const [order] = await orderResponse.json();
-    const itemResponse = await fetch(`${baseUrl}/rest/v1/order_items`, {
-      method: "POST",
-      headers: { ...jsonHeaders, Prefer: "return=minimal" },
-      body: JSON.stringify(normalized.map((item) => ({ ...item, order_id: order.id })))
-    });
-
-    if (!itemResponse.ok) {
-      await fetch(`${baseUrl}/rest/v1/orders?id=eq.${order.id}`, {
-        method: "DELETE",
-        headers: jsonHeaders
-      });
-      console.error("Supabase order item insert failed:", itemResponse.status);
-      return res.status(502).json({ error: "Não foi possível registrar os itens do pedido." });
-    }
-
+    const order = await response.json();
     return res.status(201).json({
       order: { id: order.id, status: order.status, total: Number(order.total_amount) },
       message: "Pedido registrado. O pagamento ainda não foi iniciado."
