@@ -59,7 +59,8 @@ begin
     raise exception 'Total inválido';
   end if;
 
-  if jsonb_typeof(p_items) <> 'array'
+  if p_items is null
+     or jsonb_typeof(p_items) <> 'array'
      or jsonb_array_length(p_items) < 1
      or jsonb_array_length(p_items) > 30 then
     raise exception 'Itens inválidos';
