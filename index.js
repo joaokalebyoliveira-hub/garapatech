@@ -172,16 +172,51 @@
             window.__toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
         }
 
-        function checkout() {
+        async function checkout() {
             if (!cart.length) {
                 alert('Seu carrinho está vazio!');
                 return;
             }
 
-            alert('Pedido enviado com sucesso! Obrigado por escolher a Garapatech.');
-            cart = [];
-            updateCart();
-            closeAllDrawers();
+            const name = document.getElementById('checkoutName').value.trim();
+            const email = document.getElementById('checkoutEmail').value.trim();
+            const button = document.getElementById('checkoutButton');
+
+            if (!name || !email) {
+                alert('Informe seu nome e e-mail para registrar o pedido.');
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Registrando pedido...';
+
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        customer: { name, email },
+                        items: cart.map(item => ({ id: item.id, quantity: item.qty }))
+                    })
+                });
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Não foi possível registrar o pedido.');
+                }
+
+                alert(`Pedido #${data.order.id} registrado! Total: ${brl(data.order.total)}. O pagamento ainda não foi iniciado.`);
+                cart = [];
+                updateCart();
+                closeAllDrawers();
+                document.getElementById('checkoutName').value = '';
+                document.getElementById('checkoutEmail').value = '';
+            } catch (error) {
+                alert(error.message || 'Falha de comunicação com a loja.');
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Registrar Pedido';
+            }
         }
 
         /* ========================= SIMULADOR ========================= */
