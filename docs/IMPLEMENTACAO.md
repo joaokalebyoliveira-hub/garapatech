@@ -27,6 +27,7 @@
 - A função SQL usa SECURITY INVOKER; não eleva privilégios desnecessariamente.
 - O formulário de contato abre uma conversa no WhatsApp e não exibe confirmação falsa de envio.
 - A área do cliente não simula mais um login bem-sucedido; autenticação real ainda depende de Supabase Auth.
+- A antiga página pagamento.html foi removida: coletava dados de cartão no navegador, enviava um token fixo para localhost e permitia exibir confirmação sem validar pagamento.
 
 ## Segurança
 - Nunca colocar service role, access token ou segredo de webhook no JavaScript do navegador.
