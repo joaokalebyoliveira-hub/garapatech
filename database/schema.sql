@@ -35,7 +35,8 @@ alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
 -- Criação atômica: pedido e itens são gravados na mesma transação.
--- A função só pode ser executada pelo backend com a service role.
+-- A função executa com os privilégios do chamador. O backend usa service_role,
+-- que já possui os privilégios necessários, sem elevar privilégios via SECURITY DEFINER.
 create or replace function public.create_store_order(
   p_customer_email text,
   p_customer_name text,
@@ -44,7 +45,7 @@ create or replace function public.create_store_order(
 )
 returns public.orders
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
