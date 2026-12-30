@@ -19,13 +19,16 @@
         const brl = value => `R$ ${Number(value).toFixed(2).replace('.', ',')}`;
 
         document.addEventListener('DOMContentLoaded', async () => {
-            const savedCart = localStorage.getItem('garapatech_cart');
-            if (savedCart) {
-                try {
-                    cart = JSON.parse(savedCart) || [];
-                } catch {
-                    cart = [];
+            let savedCart = [];
+            try {
+                const stored = JSON.parse(localStorage.getItem('garapatech_cart') || '[]');
+                if (Array.isArray(stored)) {
+                    savedCart = stored
+                        .map(item => ({ id: Number(item?.id), qty: Number(item?.qty) }))
+                        .filter(item => Number.isInteger(item.id) && Number.isInteger(item.qty) && item.qty > 0 && item.qty <= 20);
                 }
+            } catch {
+                savedCart = [];
             }
 
             const savedTheme = localStorage.getItem('garapatech_theme');
@@ -45,12 +48,33 @@
                 console.warn('API de catálogo indisponível; usando catálogo de contingência.', error);
             }
 
+            cart = savedCart
+                .map(item => {
+                    const product = productsDatabase.find(product => product.id === item.id);
+                    return product ? { ...product, qty: item.qty } : null;
+                })
+                .filter(Boolean);
             renderProducts(productsDatabase);
             updateCart();
             calculateEstimate();
         });
 
         /* ========================= CATÁLOGO ========================= */
+        function escapeHTML(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[char]);
+        }
+
+        function safeImageURL(value) {
+            try {
+                const url = new URL(String(value || ''), window.location.origin);
+                return url.protocol === 'https:' ? escapeHTML(url.href) : '';
+            } catch {
+                return '';
+            }
+        }
+
         function renderProducts(items) {
             const grid = document.getElementById('productsGrid');
             const tableBody = document.getElementById('productsTableBody');
@@ -63,12 +87,12 @@
 
             grid.innerHTML = items.map(p => `
                 <article class="product-card">
-                    <span class="tag-badge">${p.tag}</span>
+                    <span class="tag-badge">${escapeHTML(p.tag)}</span>
                     <div class="product-img-wrapper">
-                        <img src="${p.img}" alt="${p.name}" loading="lazy">
+                        <img src="${safeImageURL(p.img)}" alt="${escapeHTML(p.name)}" loading="lazy">
                     </div>
-                    <div class="product-stars" aria-label="Avaliação ${p.stars} estrelas">${'★'.repeat(p.stars)}${'☆'.repeat(5-p.stars)}</div>
-                    <div class="product-title">${p.name}</div>
+                    <div class="product-stars" aria-label="Avaliação ${Number(p.stars) || 0} estrelas">${'★'.repeat(Math.max(0, Math.min(5, Number(p.stars) || 0)))}${'☆'.repeat(5-Math.max(0, Math.min(5, Number(p.stars) || 0)))}</div>
+                    <div class="product-title">${escapeHTML(p.name)}</div>
 
                     <div class="product-price-box">
                         <div class="price-pix">${brl(p.price * 0.90)} <small>no PIX</small></div>
@@ -83,7 +107,7 @@
 
             tableBody.innerHTML = items.map(p => `
                 <tr>
-                    <td data-label="Produto"><strong>${p.name}</strong></td>
+                    <td data-label="Produto"><strong>${escapeHTML(p.name)}</strong></td>
                     <td data-label="Preço">${brl(p.price)}</td>
                     <td data-label="Ação">
                         <button class="btn-comprar" onclick="addToCart(${p.id})">Adicionar</button>
@@ -162,9 +186,9 @@
 
             container.innerHTML = cart.map(item => `
                 <div style="display:flex;gap:10px;background:var(--bg-principal);padding:.75rem;border:1px solid var(--borda);border-radius:8px;margin-bottom:.7rem;align-items:center;">
-                    <img src="${item.img}" alt="${item.name}" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:6px;">
+                    <img src="${safeImageURL(item.img)}" alt="${escapeHTML(item.name)}" loading="lazy" style="width:52px;height:52px;object-fit:cover;border-radius:6px;">
                     <div style="flex:1;min-width:0;">
-                        <div style="font-weight:800;font-size:.82rem;line-height:1.25;">${item.name}</div>
+                        <div style="font-weight:800;font-size:.82rem;line-height:1.25;">${escapeHTML(item.name)}</div>
                         <div style="color:var(--detalhe);font-weight:900;font-size:.86rem;margin-top:3px;">${brl(item.price)}</div>
                         <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
                             <button onclick="changeQty(${item.id}, -1)" aria-label="Diminuir quantidade" style="background:var(--bg-card);border:1px solid var(--borda);color:var(--texto);width:22px;height:22px;border-radius:4px;cursor:pointer;">−</button>
@@ -310,8 +334,7 @@
         /* ========================= CONTA / CONTATO ========================= */
         function handleLogin(event) {
             event.preventDefault();
-            document.getElementById('loginBlock').style.display = 'none';
-            document.getElementById('profileBlock').style.display = 'block';
+            showToast('A área do cliente ainda está em desenvolvimento. Nenhuma sessão foi iniciada.');
         }
 
         function handleLogout() {
@@ -322,9 +345,30 @@
 
         function handleContactSubmit(event) {
             event.preventDefault();
-            alert('Mensagem recebida! Nossa equipe responderá em breve.');
-            event.target.reset();
-            navigateTo('homeView');
+            const name = document.getElementById('contactName').value.trim();
+            const email = document.getElementById('contactEmail').value.trim();
+            const message = document.getElementById('contactMsg').value.trim();
+            if (!name || !email || !message) return;
+
+            const text = [
+                'Olá, GarapaTECH! Vim pelo site.',
+                'Nome: ' + name,
+                'E-mail: ' + email,
+                'Mensagem: ' + message
+            ].join('\\n');
+
+            const whatsapp = window.open(
+                'https://wa.me/5585992192625?text=' + encodeURIComponent(text),
+                '_blank',
+                'noopener,noreferrer'
+            );
+
+            if (whatsapp) {
+                event.target.reset();
+                showToast('Conversa preparada no WhatsApp.');
+            } else {
+                showToast('O navegador bloqueou a nova janela. Permita pop-ups para continuar.');
+            }
         }
 
         /* ========================= TEMA ========================= */
