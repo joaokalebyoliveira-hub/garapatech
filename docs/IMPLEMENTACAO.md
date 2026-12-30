@@ -10,15 +10,16 @@
 - API pública de leitura em `GET /api/products`.
 - Diagnóstico sem exposição de segredos em `GET /api/health`.
 - Criação de pedido com validação de produtos e preços no servidor em `POST /api/orders`.
+- Gravação atômica de pedido e itens via função PostgreSQL `create_store_order`.
 - Esquema inicial em `database/schema.sql`, com RLS habilitado e sem políticas públicas.
 - Modelo de variáveis em `.env.example`.
 
 ## Configuração ainda necessária
 1. Criar/selecionar um projeto Supabase exclusivo da GarapaTECH.
-2. Aplicar o esquema SQL nesse projeto.
+2. Aplicar o esquema SQL nesse projeto, incluindo a função transacional `create_store_order`.
 3. Configurar `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` como variáveis secretas na Vercel.
 4. Configurar credenciais de teste do Mercado Pago antes de habilitar pagamentos.
-5. Integrar o checkout do navegador à API e validar o fluxo completo em ambiente de teste.
+5. Validar o checkout e a gravação transacional em ambiente de teste. O navegador nunca recebe a chave administrativa.
 
 ## Segurança
 - Nunca colocar service role, access token ou segredo de webhook no JavaScript do navegador.
