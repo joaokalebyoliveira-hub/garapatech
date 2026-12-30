@@ -357,18 +357,16 @@
                 'Mensagem: ' + message
             ].join('\\n');
 
-            const whatsapp = window.open(
-                'https://wa.me/5585992192625?text=' + encodeURIComponent(text),
-                '_blank',
-                'noopener,noreferrer'
-            );
+            const link = document.createElement('a');
+            link.href = 'https://wa.me/5585992192625?text=' + encodeURIComponent(text);
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
 
-            if (whatsapp) {
-                event.target.reset();
-                showToast('Conversa preparada no WhatsApp.');
-            } else {
-                showToast('O navegador bloqueou a nova janela. Permita pop-ups para continuar.');
-            }
+            event.target.reset();
+            showToast('Mensagem preparada. Conclua o envio no WhatsApp.');
         }
 
         /* ========================= TEMA ========================= */
