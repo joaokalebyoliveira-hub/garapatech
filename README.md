@@ -30,4 +30,4 @@ Loja virtual de eletrônicos e assistência técnica. O projeto está em reestru
 5. Integrar Mercado Pago com criação de pagamento no backend, webhook autenticado e atualização idempotente do status.
 6. Implementar Supabase Auth antes de disponibilizar a área do cliente.
 
-Consulte `docs/IMPLEMENTACAO.md` antes de configurar o ambiente. Nunca reutilize o projeto Supabase da barbearia e nunca exponha a chave `service_role` no navegador.
+Execute `npm test` para rodar os testes da API de pedidos. Consulte `docs/IMPLEMENTACAO.md` antes de configurar o ambiente. Nunca reutilize o projeto Supabase da barbearia e nunca exponha a chave `service_role` no navegador.
