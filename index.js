@@ -1,5 +1,5 @@
 /* ========================= PRODUTOS ========================= */
-        const productsDatabase = [
+        let productsDatabase = [
             { id: 1, category: 'audio', name: 'Fone Headphone Wireless ANC Garapa Pro', price: 349.90, tag: 'Mais Vendido', stars: 5, img: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80' },
             { id: 2, category: 'chargers', name: 'Carregador GaN Fast Charge 65W Triple Port', price: 159.90, tag: 'Ultra Rápido', stars: 5, img: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=600&q=80' },
             { id: 3, category: 'gadgets', name: 'Smartwatch Titanium Ultra Edition OLED', price: 499.90, tag: 'Lançamento', stars: 5, img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRCAgzQ1gMoqOT750xkwupNnj-FkZJ4e2ly87yFqlpdgg&s' },
@@ -18,7 +18,7 @@
 
         const brl = value => `R$ ${Number(value).toFixed(2).replace('.', ',')}`;
 
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
             const savedCart = localStorage.getItem('garapatech_cart');
             if (savedCart) {
                 try {
@@ -32,6 +32,19 @@
             if (savedTheme === 'dark') document.documentElement.dataset.theme = 'dark';
 
             updateThemeButton();
+
+            try {
+                const response = await fetch('/api/products');
+                if (response.ok) {
+                    const data = await response.json();
+                    if (Array.isArray(data.products) && data.products.length) {
+                        productsDatabase = data.products;
+                    }
+                }
+            } catch (error) {
+                console.warn('API de catálogo indisponível; usando catálogo de contingência.', error);
+            }
+
             renderProducts(productsDatabase);
             updateCart();
             calculateEstimate();
