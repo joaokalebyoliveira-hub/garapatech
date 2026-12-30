@@ -1,5 +1,5 @@
 -- GarapaTECH: schema inicial de pedidos.
--- Aplicar somente em um projeto Supabase dedicado à GarapaTECH.
+-- Aplicar somente no projeto Supabase dedicado à GarapaTECH.
 -- Não executar no projeto de outro aplicativo.
 
 create extension if not exists pgcrypto;
@@ -34,5 +34,67 @@ create index if not exists order_items_order_id_idx on public.order_items (order
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
--- Sem políticas públicas: somente o backend com credencial administrativa
--- poderá ler ou alterar pedidos. Nunca exponha a service role no navegador.
+-- Criação atômica: pedido e itens são gravados na mesma transação.
+-- A função só pode ser executada pelo backend com a service role.
+create or replace function public.create_store_order(
+  p_customer_email text,
+  p_customer_name text,
+  p_total_amount numeric,
+  p_items jsonb
+)
+returns public.orders
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  created_order public.orders;
+  item jsonb;
+begin
+  if p_customer_email is null or length(trim(p_customer_email)) < 5 then
+    raise exception 'E-mail inválido';
+  end if;
+
+  if p_total_amount is null or p_total_amount <= 0 then
+    raise exception 'Total inválido';
+  end if;
+
+  if jsonb_typeof(p_items) <> 'array'
+     or jsonb_array_length(p_items) < 1
+     or jsonb_array_length(p_items) > 30 then
+    raise exception 'Itens inválidos';
+  end if;
+
+  insert into public.orders (customer_email, customer_name, total_amount, status)
+  values (
+    lower(trim(p_customer_email)),
+    nullif(left(trim(coalesce(p_customer_name, '')), 120), ''),
+    p_total_amount,
+    'pending'
+  )
+  returning * into created_order;
+
+  for item in select value from jsonb_array_elements(p_items)
+  loop
+    insert into public.order_items (
+      order_id, product_id, product_name, unit_price, quantity
+    )
+    values (
+      created_order.id,
+      (item->>'product_id')::integer,
+      item->>'product_name',
+      (item->>'unit_price')::numeric,
+      (item->>'quantity')::integer
+    );
+  end loop;
+
+  return created_order;
+end;
+$$;
+
+revoke all on function public.create_store_order(text, text, numeric, jsonb) from public;
+revoke all on function public.create_store_order(text, text, numeric, jsonb) from anon;
+revoke all on function public.create_store_order(text, text, numeric, jsonb) from authenticated;
+grant execute on function public.create_store_order(text, text, numeric, jsonb) to service_role;
+
+-- Sem políticas públicas: o navegador não pode ler ou alterar pedidos.
